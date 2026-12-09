@@ -14,6 +14,7 @@ const settingRoutes = require("./routes/settings.routes");
 const subjectRoutes = require("./routes/subjects.routes");
 const timeSheetRoutes = require("./routes/timesheets.routes");
 const periodRoutes = require("./routes/periods.routes");
+const staffRoutes = require("./routes/staff.routes");
 
 // Middleware
 app.use(
@@ -32,6 +33,7 @@ app.use("/settings", settingRoutes);
 app.use("/subjects", subjectRoutes);
 app.use("/timesheets", timeSheetRoutes);
 app.use("/periods", periodRoutes);
+app.use("/staff", staffRoutes);
 
 // connect to database and listen on Port 3000
 async function startServer() {
