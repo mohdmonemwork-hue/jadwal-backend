@@ -8,7 +8,7 @@ const subjectSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
-    colour: {
+    color: {
       type: String,
     },
   },
