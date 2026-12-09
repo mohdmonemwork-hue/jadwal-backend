@@ -15,7 +15,7 @@ const roomSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ["rectangle", "square", "circle", "L"],
+      enum: ["rectangle", "square", "circle", "lshape"],
     },
     roomType: {
       type: String,
@@ -37,10 +37,12 @@ const roomSchema = new mongoose.Schema(
     width: {
       type: Number,
       required: true,
+      min: 1,
     },
     height: {
       type: Number,
       required: true,
+      min: 1,
     },
     rotation: {
       type: Number,
@@ -49,9 +51,11 @@ const roomSchema = new mongoose.Schema(
     },
     verticalArm: {
       type: Number,
+      min: 1,
     },
     horizontalArm: {
       type: Number,
+      min: 1,
     },
   },
   { timestamps: true },

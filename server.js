@@ -8,6 +8,9 @@ const cors = require('cors')
 
 // Routes Import
 const authRoutes = require('./routes/auth.routes')
+const floorRoutes = require('./routes/floors.routes')
+const roomRoutes = require('./routes/rooms.routes')
+const settingRoutes = require('./routes/settings.routes')
 
 
 
@@ -24,6 +27,9 @@ app.use(morgan('dev'))
 
 // Routes
 app.use('/auth',authRoutes)
+app.use('/floors',floorRoutes)
+app.use('/rooms',roomRoutes)
+app.use('/settings',settingRoutes)
 
 
 // connect to database and listen on Port 3000
