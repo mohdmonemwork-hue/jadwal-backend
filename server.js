@@ -12,6 +12,7 @@ const floorRoutes = require("./routes/floors.routes");
 const roomRoutes = require("./routes/rooms.routes");
 const settingRoutes = require("./routes/settings.routes");
 const subjectRoutes = require("./routes/subjects.routes");
+const timeSheetRoutes = require("./routes/timesheets.routes");
 
 // Middleware
 app.use(
@@ -28,6 +29,7 @@ app.use("/floors", floorRoutes);
 app.use("/rooms", roomRoutes);
 app.use("/settings", settingRoutes);
 app.use("/subjects", subjectRoutes);
+app.use("/timesheets", timeSheetRoutes);
 
 // connect to database and listen on Port 3000
 async function startServer() {
