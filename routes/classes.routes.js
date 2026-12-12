@@ -1,77 +1,116 @@
 const router = require("express").Router();
 const verifyToken = require("../middleware/verifyToken");
 const Class = require("../models/Class");
+const Room = require("../models/Room");
+const TimeSheet = require("../models/TimeSheet");
 const Session = require("../models/Session");
 
 router.post("/", verifyToken, async (req, res) => {
   try {
-    const createClass = await Class.create({
-      name: req.body.name,
-      homeRoom: req.body.homeRoom,
-      homeroomTeacher: req.body.homeroomTeacher,
-      timeSheet: req.body.timeSheet,
-    });
+    const { name, homeRoom, homeroomTeacher, timeSheet } = req.body;
+    const foundRoom = await Room.findById(homeRoom);
+    const foundTimeSheet = await TimeSheet.findById(timeSheet);
 
-    res.status(201).json(createClass);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (!foundRoom) {
+      return res.status(404).json({ message: "Room not found" });
+    }
+
+    if (!foundTimeSheet) {
+      return res.status(404).json({ message: "Time sheet not found" });
+    }
+
+    const newClass = await Class.create({
+      name: name,
+      homeRoom: homeRoom,
+      homeroomTeacher: homeroomTeacher,
+      timeSheet: timeSheet,
+    });
+    return res.status(201).json(newClass);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.get("/", async (req, res) => {
   try {
-    const getAllClasses = await Class.find()
+    const allClasses = await Class.find()
       .populate("homeRoom")
       .populate("homeroomTeacher")
       .populate("timeSheet")
       .sort({ name: 1 });
-
-    res.status(200).json(getAllClasses);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    return res.json(allClasses);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.get("/:classId", async (req, res) => {
   try {
-    const getClassById = await Class.findById(req.params.classId)
+    const foundClass = await Class.findById(req.params.classId)
       .populate("homeRoom")
       .populate("homeroomTeacher")
       .populate("timeSheet");
 
-    res.status(200).json(getClassById);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (!foundClass) {
+      return res.status(404).json({ message: "Class not found" });
+    }
+
+    return res.json(foundClass);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.put("/:classId/edit", verifyToken, async (req, res) => {
   try {
-    const updateClass = await Class.findByIdAndUpdate(
+    const { name, homeRoom, homeroomTeacher, timeSheet } = req.body;
+    const updatedClass = await Class.findByIdAndUpdate(
       req.params.classId,
       {
-        name: req.body.name,
-        homeRoom: req.body.homeRoom,
-        homeroomTeacher: req.body.homeroomTeacher,
-        timeSheet: req.body.timeSheet,
+        name: name,
+        homeRoom: homeRoom,
+        homeroomTeacher: homeroomTeacher,
+        timeSheet: timeSheet,
       },
       { new: true, runValidators: true },
     );
 
-    res.status(200).json(updateClass);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (!updatedClass) {
+      return res.status(404).json({ message: "Class not found" });
+    }
+
+    return res.json(updatedClass);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.delete("/:classId/delete", verifyToken, async (req, res) => {
   try {
-    await Session.deleteMany({ class: req.params.classId });
-    const deleteClass = await Class.findByIdAndDelete(req.params.classId);
+    const usedInSession = await Session.findOne({
+      class: req.params.classId,
+    });
 
-    res.status(200).json(deleteClass);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (usedInSession) {
+      return res.status(400).json({
+        message: "This class still has lessons in the timetable",
+      });
+    }
+
+    const deletedClass = await Class.findByIdAndDelete(req.params.classId);
+
+    if (!deletedClass) {
+      return res.status(404).json({ message: "Class not found" });
+    }
+
+    return res.json(deletedClass);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 

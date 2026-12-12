@@ -1,11 +1,11 @@
 const router = require("express").Router();
 const verifyToken = require("../middleware/verifyToken");
 const Session = require("../models/Session");
+const Cover = require("../models/Cover");
 
-// Create Session
 router.post("/", verifyToken, async (req, res) => {
   try {
-    const createSession = await Session.create({
+    const newSession = await Session.create({
       class: req.body.class,
       subject: req.body.subject,
       staff: req.body.staff,
@@ -13,66 +13,51 @@ router.post("/", verifyToken, async (req, res) => {
       day: req.body.day,
       period: req.body.period,
     });
-
-    res.status(201).json(createSession);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    return res.status(201).json(newSession);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.get("/", async (req, res) => {
   try {
-    if (req.query.class) {
-      const getClassSessions = await Session.find({
-        class: req.query.class,
-      })
-        .populate("class")
-        .populate("subject")
-        .populate("staff")
-        .populate("room")
-        .populate("period");
+    const allSessions = await Session.find()
+      .populate("class")
+      .populate("subject")
+      .populate("staff")
+      .populate("room")
+      .populate("period");
+    return res.json(allSessions);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
+  }
+});
 
-      res.status(200).json(getClassSessions);
-    } else if (req.query.staff) {
-      const getStaffSessions = await Session.find({
-        staff: req.query.staff,
-      })
-        .populate("class")
-        .populate("subject")
-        .populate("staff")
-        .populate("room")
-        .populate("period");
+router.get("/:sessionId", async (req, res) => {
+  try {
+    const foundSession = await Session.findById(req.params.sessionId)
+      .populate("class")
+      .populate("subject")
+      .populate("staff")
+      .populate("room")
+      .populate("period");
 
-      res.status(200).json(getStaffSessions);
-    } else if (req.query.day) {
-      const getDaySessions = await Session.find({
-        day: req.query.day,
-      })
-        .populate("class")
-        .populate("subject")
-        .populate("staff")
-        .populate("room")
-        .populate("period");
-
-      res.status(200).json(getDaySessions);
-    } else {
-      const getAllSessions = await Session.find()
-        .populate("class")
-        .populate("subject")
-        .populate("staff")
-        .populate("room")
-        .populate("period");
-
-      res.status(200).json(getAllSessions);
+    if (!foundSession) {
+      return res.status(404).json({ message: "Session not found" });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+
+    return res.json(foundSession);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.put("/:sessionId/edit", verifyToken, async (req, res) => {
   try {
-    const updateSession = await Session.findByIdAndUpdate(
+    const updatedSession = await Session.findByIdAndUpdate(
       req.params.sessionId,
       {
         class: req.body.class,
@@ -85,19 +70,39 @@ router.put("/:sessionId/edit", verifyToken, async (req, res) => {
       { new: true, runValidators: true },
     );
 
-    res.status(200).json(updateSession);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (!updatedSession) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+
+    return res.json(updatedSession);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.delete("/:sessionId/delete", verifyToken, async (req, res) => {
   try {
-    const deleteSession = await Session.findByIdAndDelete(req.params.sessionId);
+    const usedInCover = await Cover.findOne({
+      session: req.params.sessionId,
+    });
 
-    res.status(200).json(deleteSession);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (usedInCover) {
+      return res.status(400).json({ message: "This lesson still has a cover" });
+    }
+
+    const deletedSession = await Session.findByIdAndDelete(
+      req.params.sessionId,
+    );
+
+    if (!deletedSession) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+
+    return res.json(deletedSession);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 

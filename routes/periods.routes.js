@@ -1,69 +1,112 @@
 const router = require("express").Router();
 const verifyToken = require("../middleware/verifyToken");
 const Period = require("../models/Period");
+const TimeSheet = require("../models/TimeSheet");
+const Session = require("../models/Session");
+const Duty = require("../models/Duty");
 
 router.post("/", verifyToken, async (req, res) => {
   try {
-    const createPeriod = await Period.create({
-      timeSheet: req.body.timeSheet,
-      number: req.body.number,
-      kind: req.body.kind,
-      name: req.body.name,
-      startTime: req.body.startTime,
-      endTime: req.body.endTime,
-    });
+    const { timeSheet, number, kind, name, startTime, endTime } = req.body;
+    const foundTimeSheet = await TimeSheet.findById(timeSheet);
 
-    res.status(201).json(createPeriod);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (!foundTimeSheet) {
+      return res.status(404).json({ message: "Time sheet not found" });
+    }
+
+    const newPeriod = await Period.create({
+      timeSheet: timeSheet,
+      number: number,
+      kind: kind,
+      name: name,
+      startTime: startTime,
+      endTime: endTime,
+    });
+    return res.status(201).json(newPeriod);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.get("/", async (req, res) => {
   try {
-    if (req.query.timeSheet) {
-      const getTimeSheetPeriods = await Period.find({
-        timeSheet: req.query.timeSheet,
-      }).sort({ number: 1 });
+    const allPeriods = await Period.find().sort({ number: 1 });
+    return res.json(allPeriods);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
+  }
+});
 
-      res.status(200).json(getTimeSheetPeriods);
-    } else {
-      const getAllPeriods = await Period.find().sort({ number: 1 });
+router.get("/:periodId", async (req, res) => {
+  try {
+    const foundPeriod = await Period.findById(req.params.periodId).populate(
+      "timeSheet",
+    );
 
-      res.status(200).json(getAllPeriods);
+    if (!foundPeriod) {
+      return res.status(404).json({ message: "Period not found" });
     }
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+
+    return res.json(foundPeriod);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.put("/:periodId/edit", verifyToken, async (req, res) => {
   try {
-    const updatePeriod = await Period.findByIdAndUpdate(
+    const { number, kind, name, startTime, endTime } = req.body;
+    const updatedPeriod = await Period.findByIdAndUpdate(
       req.params.periodId,
       {
-        number: req.body.number,
-        kind: req.body.kind,
-        name: req.body.name,
-        startTime: req.body.startTime,
-        endTime: req.body.endTime,
+        number: number,
+        kind: kind,
+        name: name,
+        startTime: startTime,
+        endTime: endTime,
       },
       { new: true, runValidators: true },
     );
 
-    res.status(200).json(updatePeriod);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (!updatedPeriod) {
+      return res.status(404).json({ message: "Period not found" });
+    }
+
+    return res.json(updatedPeriod);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
 router.delete("/:periodId/delete", verifyToken, async (req, res) => {
   try {
-    const deletePeriod = await Period.findByIdAndDelete(req.params.periodId);
+    const usedInSession = await Session.findOne({
+      period: req.params.periodId,
+    });
+    const usedInDuty = await Duty.findOne({
+      period: req.params.periodId,
+    });
 
-    res.status(200).json(deletePeriod);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (usedInSession || usedInDuty) {
+      return res.status(400).json({
+        message: "This period is still used in the timetable or by a duty",
+      });
+    }
+
+    const deletedPeriod = await Period.findByIdAndDelete(req.params.periodId);
+
+    if (!deletedPeriod) {
+      return res.status(404).json({ message: "Period not found" });
+    }
+
+    return res.json(deletedPeriod);
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: err.message });
   }
 });
 
